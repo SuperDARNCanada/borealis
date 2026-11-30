@@ -245,7 +245,7 @@ gpu = [
 requires-dist = [
     { name = "breathe", marker = "extra == 'doc'" },
     { name = "cupy", marker = "extra == 'gpu'" },
-    { name = "darn-dmap", specifier = ">=0.1.6" },
+    { name = "darn-dmap", specifier = ">=0.8.2" },
     { name = "docutils", marker = "extra == 'doc'", specifier = "==0.21" },
     { name = "furo", marker = "extra == 'doc'", specifier = "==2025.9.25" },
     { name = "graypy" },
@@ -257,7 +257,7 @@ requires-dist = [
     { name = "numpy", specifier = "<2" },
     { name = "posix-ipc" },
     { name = "pre-commit", marker = "extra == 'dev'" },
-    { name = "procdarn", specifier = "==0.1.1" },
+    { name = "procdarn", specifier = "==0.1.2" },
     { name = "pydantic", specifier = ">=2" },
     { name = "pydarnio", git = "https://github.com/SuperDARN/pyDARNio.git?rev=develop" },
     { name = "rich" },
@@ -1812,25 +1812,25 @@ wheels = [
 
 [[package]]
 name = "procdarn"
-version = "0.1.1"
+version = "0.1.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ca/13/b771ed23fcf8a79c41e6eff3cf63216f39e1bdaab5edcdb899563b0fd950/procdarn-0.1.1.tar.gz", hash = "sha256:2c681268c4414a3019c25426b26791e0eae1ebf9577f21c86015f2e58543198b", size = 2800943, upload-time = "2026-07-24T19:35:12.96Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/aa/a2/687728f9c25fe306f260a9957dd07687c01b5cca9cfe502376725f7fd100/procdarn-0.1.2.tar.gz", hash = "sha256:8a746ffab8cdd2dbc816041701b6ac6fad62a7278afb7a573770fe20d98cb084", size = 2801324, upload-time = "2026-11-30T21:44:51.269Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/dc/24/494e8eb65ca2303f0619a5d69043c9bb2c7a8dada69b68b223082c060bbb/procdarn-0.1.1-cp38-abi3-macosx_10_12_x86_64.whl", hash = "sha256:0ced615daf92e1057d3a0cedb1f3e04d1ef6f307c6cd1f45d32bcc735b8f7e58", size = 1279763, upload-time = "2026-07-24T19:35:04.305Z" },
-    { url = "https://files.pythonhosted.org/packages/34/47/35dbe166bfde26e111bf1d18403876bcb28f8ff617b0ee8d14530782a740/procdarn-0.1.1-cp38-abi3-macosx_11_0_arm64.whl", hash = "sha256:7a085e24eb65973615f5bdc61aadbeda8cee05b0df3f4c18ac2186c25f97c51d", size = 1231400, upload-time = "2026-07-24T19:35:02.585Z" },
-    { url = "https://files.pythonhosted.org/packages/17/77/e05e661615cf9e2c0b31509aed9ef09626868db5f9dd879633b6dff0f9dc/procdarn-0.1.1-cp38-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:cb508a28933c7302fafa260bb82dba3517b562b6a1431f431e5531af5a94a1eb", size = 1293202, upload-time = "2026-07-24T19:34:54.18Z" },
-    { url = "https://files.pythonhosted.org/packages/c5/fb/359c24231b406220ab715203455043db218793a74cb50d1b80ce5d6013d7/procdarn-0.1.1-cp38-abi3-manylinux_2_17_armv7l.manylinux2014_armv7l.whl", hash = "sha256:c632eba86cb0e87363fac9f3cbc96ad08f82a89219404fa929c509a7421fc353", size = 1284854, upload-time = "2026-07-24T19:34:55.842Z" },
-    { url = "https://files.pythonhosted.org/packages/a0/45/d3b6d05add29086b2c7bb76324917ffa01f94de8bdba979293b3a9094697/procdarn-0.1.1-cp38-abi3-manylinux_2_17_i686.manylinux2014_i686.whl", hash = "sha256:ef13df3e92770bddf134c5fc30185369cabd966b2695d36066e2499c6608ae8e", size = 1495100, upload-time = "2026-07-24T19:34:59.328Z" },
-    { url = "https://files.pythonhosted.org/packages/08/3a/27a0041dfbfc78131bf0a309ed141b333eaf36ae6f8e1fc527462ca523ed/procdarn-0.1.1-cp38-abi3-manylinux_2_17_s390x.manylinux2014_s390x.whl", hash = "sha256:795fcd3d689a1af778504895128043222c5218e9c57c081a5e6fff9e8d0ce078", size = 1371379, upload-time = "2026-07-24T19:34:57.522Z" },
-    { url = "https://files.pythonhosted.org/packages/8c/06/6900934767f7acc98cb10b2519218a2948897b40aa7a41e0cc0e81cca079/procdarn-0.1.1-cp38-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:f00c0596aa95bee3270be532bf3e320f3bd0328151692fb9671395ab2c4ddcd2", size = 1378703, upload-time = "2026-07-24T19:35:00.892Z" },
-    { url = "https://files.pythonhosted.org/packages/04/1b/84163fcb70e88edd7366c4f6f82dd425b32e4cd4ca689692df56bd7e9e80/procdarn-0.1.1-cp38-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:2db379d4f4594624d758b4fe2af0f3da6bfa8c88bc644633667351730bd469b9", size = 1455191, upload-time = "2026-07-24T19:35:06.384Z" },
-    { url = "https://files.pythonhosted.org/packages/e8/f7/bf4a4c4c1cd3175f6a69a45faa3ca8adbed894150cd442c3585b6fc09c60/procdarn-0.1.1-cp38-abi3-musllinux_1_2_armv7l.whl", hash = "sha256:c72acc9439d92623b941fbad6c20ff8a82c00a9d7b8a92043a517d31ef91e15a", size = 1547286, upload-time = "2026-07-24T19:35:08.005Z" },
-    { url = "https://files.pythonhosted.org/packages/05/5a/107a48f2d493b634006bd4b37b24cadbdbc565b0c7d68fcda009d9072899/procdarn-0.1.1-cp38-abi3-musllinux_1_2_i686.whl", hash = "sha256:953ba3379be52240ef06b36e1d4e1236c9a7b00bf0196bd2306937b838fa1758", size = 1624550, upload-time = "2026-07-24T19:35:09.722Z" },
-    { url = "https://files.pythonhosted.org/packages/94/77/a2c329f08a2a63d681ff10121cd3c9d0d8f57fcb7665c52f70be3148c526/procdarn-0.1.1-cp38-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:0f38b31cbb7b6814bc276081a5055ddbd323843cd136f11b8052dbeb854104a7", size = 1577906, upload-time = "2026-07-24T19:35:11.254Z" },
-    { url = "https://files.pythonhosted.org/packages/55/5c/196195c2c6b8670e53b8a457cef63a1a09a57b22a1efdcbd828e8c016039/procdarn-0.1.1-cp38-abi3-win_amd64.whl", hash = "sha256:adfebca2925710e673c3de32d0881814654a5857814a7c2ae491fc6e203c8549", size = 1293892, upload-time = "2026-07-24T19:35:14.457Z" },
+    { url = "https://files.pythonhosted.org/packages/7c/74/8f96ba9adc5b80da36b3f21abd33d4aaa6ff64d59091dda84388214c3ce3/procdarn-0.1.2-cp38-abi3-macosx_10_12_x86_64.whl", hash = "sha256:8087165eba9abfd0854ce12d49047a5f5709b323972114f8bcbd574020c037a4", size = 1262777, upload-time = "2026-11-30T21:44:43.125Z" },
+    { url = "https://files.pythonhosted.org/packages/9f/9a/6fd5db7fd403113087cf4b3b695997be5143088ab17291646a49c5066b19/procdarn-0.1.2-cp38-abi3-macosx_11_0_arm64.whl", hash = "sha256:b3481f347a3bfe39f0d97bbca6c53b24c3fea25b3523b85898b1571fab5774fa", size = 1215819, upload-time = "2026-11-30T21:44:41.459Z" },
+    { url = "https://files.pythonhosted.org/packages/3d/c3/9d8f2154a9dc9564954a1eb9e955dc0215e23fc4792c5f0bc9ec0e6e5bb3/procdarn-0.1.2-cp38-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:d691bccb629f596adcf1344d7374a609430064142a3954fe07cda73f5d8a5756", size = 1289221, upload-time = "2026-11-30T21:44:33.868Z" },
+    { url = "https://files.pythonhosted.org/packages/8a/0a/0300ce5ab1a478970b7de57e1bd655d88ff61328f36ff36de61efe456101/procdarn-0.1.2-cp38-abi3-manylinux2014_armv7l.manylinux_2_17_armv7l.whl", hash = "sha256:8472e93cf29536b01263747951352bd2e44f614ee3ab2a640a2ba998c303e772", size = 1236862, upload-time = "2026-11-30T21:44:35.32Z" },
+    { url = "https://files.pythonhosted.org/packages/70/ad/7dd177988851c768fabe60f27009c28d3ecec9a07ad11f48efc0659b678f/procdarn-0.1.2-cp38-abi3-manylinux2014_i686.manylinux_2_17_i686.whl", hash = "sha256:a609be7cc1a1d20972c5b4c819e67ae4416998bd8d3f2360889b49013d44d33e", size = 1466905, upload-time = "2026-11-30T21:44:38.253Z" },
+    { url = "https://files.pythonhosted.org/packages/37/3b/27def27756a7ecb9cb73eb646991e2dea9c7825b87377ff2e6b1243c278e/procdarn-0.1.2-cp38-abi3-manylinux2014_s390x.manylinux_2_17_s390x.whl", hash = "sha256:e98227531f3cd9f9331f10b6d363c574a38532faa32b72f79aa91ba1d2f958ce", size = 1348452, upload-time = "2026-11-30T21:44:36.68Z" },
+    { url = "https://files.pythonhosted.org/packages/e0/8e/e8959fc0e3d2e506fcff556a71c405f3a760a39e311dc89b417775d4fda3/procdarn-0.1.2-cp38-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:d36ff289ec1de4296904d2d663086dd14cafe4ea1b49d0a7d67ca862728d6cdf", size = 1367285, upload-time = "2026-11-30T21:44:39.712Z" },
+    { url = "https://files.pythonhosted.org/packages/38/87/709cfb3a43b347f4689b3aff8635187bc1e1031f20852abae6e4ed5f8feb/procdarn-0.1.2-cp38-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:45e1741d837684aa164873c2b4252538f8f9cc9a3b947c744061b008f5e54b4b", size = 1452675, upload-time = "2026-11-30T21:44:44.533Z" },
+    { url = "https://files.pythonhosted.org/packages/56/a5/f7282413b026fc330c61cfdbf4b3106b60a0e7de7ca3781ad19b5971b39b/procdarn-0.1.2-cp38-abi3-musllinux_1_2_armv7l.whl", hash = "sha256:e5598f25396fdd24fca6b97b75a4d1ccd3a29257f27150bbe6e0d8748f38a1e9", size = 1511175, upload-time = "2026-11-30T21:44:45.993Z" },
+    { url = "https://files.pythonhosted.org/packages/85/32/798106bafd525ca2f06d1827e51f60dc74a6ec4cd574489aee609258780e/procdarn-0.1.2-cp38-abi3-musllinux_1_2_i686.whl", hash = "sha256:0256e5f54add57802a9259f89d7578e0e7630280cc0b0e7fc427503683757d8e", size = 1597492, upload-time = "2026-11-30T21:44:47.49Z" },
+    { url = "https://files.pythonhosted.org/packages/7e/3f/aeaa1a3b03177f00bf7c90ec650a6ddac04e27c3b9c57905f1e9945b8673/procdarn-0.1.2-cp38-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:313cef0edf03092b7632b5c28bb368db00c8562b331b97d3ac9a9f0c0c3aeed5", size = 1563980, upload-time = "2026-11-30T21:44:49.533Z" },
+    { url = "https://files.pythonhosted.org/packages/f3/d8/6bd027a2d6f2c3ced1ba42ad64ed79e7b89d072e605a362269c2bed4f46d/procdarn-0.1.2-cp38-abi3-win_amd64.whl", hash = "sha256:0ff180a515af4a64e806558d5aa7f730bff2c721b88571fc8e7f9e169cce45d7", size = 1289656, upload-time = "2026-11-30T21:44:52.838Z" },
 ]
 
 [[package]]
