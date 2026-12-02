@@ -295,6 +295,12 @@ static constexpr double TUNE_GUARD_MS = 0.3;
 double USRP::set_rx_center_freq(double freq, std::vector<size_t> chs,
                                 uhd::time_spec_t tune_delay) {
   uhd::tune_request_t tune_request(freq);
+  // A manual tune creates the same result as UHD's AUTO request, without its
+  // slow external LO check (~16ms). The LFRX has no LO, so the RF stage stays
+  // at 0 Hz (POLICY_NONE) and the DDC does the entire shift. For the RX, UHD's
+  // AUTO sets dsp_freq = (rf_freq - freq)*(+1) = -freq. MANUAL writes dsp_freq
+  // to the DDC as given, with no sign applied, so pass -freq here. +freq would
+  // receive the mirror band. Only valid for hardware with no LO.
   tune_request.rf_freq_policy = uhd::tune_request_t::POLICY_NONE;
   tune_request.dsp_freq_policy = uhd::tune_request_t::POLICY_MANUAL;
   tune_request.dsp_freq = -freq;
@@ -312,7 +318,7 @@ double USRP::set_rx_center_freq(double freq, std::vector<size_t> chs,
                        std::chrono::steady_clock::now() - t0)
                        .count();
   double deadline_ms = tune_delay.get_real_secs() * 1e3;
-  RUNTIME_MSG("TUNE rx loop_ms=" << loop_ms << " deadline_ms=" << deadline_ms);
+  DEBUG_MSG("TUNE rx loop_ms=" << loop_ms << " deadline_ms=" << deadline_ms);
 
   // The startup tune missing the deadline is harmless as it is before stream
   // start; Stream start realigns every channel. Does not exit on first call if
@@ -330,6 +336,25 @@ double USRP::set_rx_center_freq(double freq, std::vector<size_t> chs,
                 << deadline_ms << " ms. RX phase no longer aligned, exiting.");
     std::this_thread::sleep_for(std::chrono::seconds(1));
     exit(1);
+  }
+
+  // Hourly histogram of retune times, to check the margin at a site
+  static auto last_report = t0;
+  static int bins[4] = {0};  // share of the deadline: <25, 25-50, 50-75, >=75 %
+  static double max_ms = 0.0;
+  if (after_startup) {
+    int i = static_cast<int>(4 * loop_ms / deadline_ms);
+    bins[i < 3 ? i : 3]++;
+    if (loop_ms > max_ms) max_ms = loop_ms;
+  }
+  if (t0 - last_report >= std::chrono::hours(1)) {
+    RUNTIME_MSG("TUNE rx past hour, % of deadline <25/<50/<75/75+: "
+                << bins[0] << "/" << bins[1] << "/" << bins[2] << "/" << bins[3]
+                << ", worst " << max_ms << " ms, deadline " << deadline_ms
+                << " ms");
+    last_report = t0;
+    for (int &b : bins) b = 0;
+    max_ms = 0.0;
   }
 
   auto duration = std::chrono::duration<double>(tune_delay.get_real_secs());
