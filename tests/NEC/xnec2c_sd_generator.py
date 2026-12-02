@@ -1212,7 +1212,7 @@ def create_main_array(num_antennas, antenna_spacing_m,
     :param num_antennas: How many antennas in the main array? Typically 16
     :param antenna_spacing_m: How much distance between the antennas in meters? Typically 15.24m
     :param antenna_magnitudes: Magnitude for the sources for each antenna in a python list
-    :param antenna_phases: Phase for the sources for each antenna in a python list
+    :param antenna_phases: Phase for the sources for each antenna in a python list (in Degrees)
     :param log_periodics: Use log periodic antennas instead of TTFD antennas. Default False
     :param towers: Include antenna support towers. Default False
     :param guylines: Include steel antenna guylines. Default False
@@ -1511,6 +1511,13 @@ if __name__ == '__main__':
 #-----------------------------------------------------------------------------#
 ### Input Arguments ###########################################################
 #-----------------------------------------------------------------------------#
+    # Helper function to parse comma-separated lists of floats from arguments
+    def comma_list(arg):
+        try:
+            return [float(x) for x in arg.split(',')]
+        except ValueError:
+            raise argparse.ArgumentTypeError(f"{RED}'{arg}' must be comma-separated numbers{RESET}")
+
     parser = argparse.ArgumentParser(usage=usage_msg())
     parser.add_argument("-t", "--towers", help="Should antenna support towers be included?",
                         action='store_true')
@@ -1533,7 +1540,7 @@ if __name__ == '__main__':
 
     freq_group = parser.add_mutually_exclusive_group()
     freq_group.add_argument("-f", "--frequency", help="Single frequency to transmit on? MHz", default=None, type=str)
-    freq_group.add_argument("--freq_range", help="Linear frequency sweep as 'start,stop,step' in MHz, e.g. '8,12,0.5'", default=None, type=str)
+    freq_group.add_argument("--freq-range", help="Linear frequency sweep as 'start,stop,step' in MHz, e.g. '8,12,0.5'", default=None, type=str)
     freq_group.add_argument("--freq_list", help="Comma-separated list of arbitrary frequencies in MHz, e.g. '8.0,10.5,13.2'", default=None, type=str)
 
     parser.add_argument("-F", "--without_fence", help="Generate the array without the reflector fence", action="store_true")
@@ -1554,8 +1561,8 @@ if __name__ == '__main__':
                                                      "* Not implemented * ", action="store_true")
     parser.add_argument("-w", "--power", help="Power output/antenna? (Watts). * Not implemented *",
                         default=500.0, type=float)
-    parser.add_argument("-P", "--phase", help="Phase between antennas? (deg) * Not implemented *",
-                        default=0.0, type=float)
+    parser.add_argument("-P", "--phase", help="Phase of antennas? (deg) * Currently Implementing *",
+                        default=[0] * 16, type=comma_list)
     parser.add_argument("-p", "--parabolic_phase", help="Use a parabolic phase distribution  "
                                                         "* Not implemented *", action="store_true")
     parser.add_argument("-c", "--circular_phase", help="Use a circular phase distribution  "
@@ -1791,7 +1798,7 @@ if __name__ == '__main__':
                 antenna_magnitudes.append(0)
             else:
                 antenna_magnitudes.append(1)
-            antenna_phases.append(phase)
+            antenna_phases = args.phase#.append(phase)
 
         for i_ant in range(0, args.int_antennas):
             phase = rel_phase * i_ant
