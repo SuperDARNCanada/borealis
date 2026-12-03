@@ -35,8 +35,8 @@ defbce on
 # mouse tracking allows to switch region focus by clicking
 defmousetrack on
 
-# don’t let a display that stops reading block the Borealis windows. Stop sending to it after 5s of waiting.
-defnonblock 5
+# don’t let a display that stops reading block the Borealis windows. Stop sending to it after 30s of waiting.
+defnonblock 30
 
 #ctrl-arrow keys to navagate windows
 bindkey ^[[1;5D focus left
