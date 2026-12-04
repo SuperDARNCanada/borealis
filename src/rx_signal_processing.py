@@ -9,7 +9,6 @@ This process handles the digital signal processing side of Borealis
 
 import math
 import mmap
-from multiprocessing import shared_memory
 import os
 import pickle
 import sys
@@ -41,7 +40,7 @@ from utils.message_formats import (
     SequenceMetadataMessage,
     RxSamplesMetadata,
 )
-from utils.signals import DSP
+from utils.signals import DSP, create_shm
 
 
 @dataclass
@@ -100,7 +99,7 @@ def fill_datawrite_message(processed_data, slice_details, data_outputs, cfs_scan
             :rtype:     str
             """
             if ndarray.size != 0:
-                shm = shared_memory.SharedMemory(create=True, size=ndarray.nbytes)
+                shm = create_shm(ndarray.nbytes)
                 shared_array = np.ndarray(
                     ndarray.shape, dtype=ndarray.dtype, buffer=shm.buf
                 )
@@ -114,7 +113,7 @@ def fill_datawrite_message(processed_data, slice_details, data_outputs, cfs_scan
             cfs_data = data_outputs["cfs_data"]
             output_dataset.cfs_data = cfs_data[slice_num]
 
-            processed_data.add_output_dataset(output_dataset)
+            processed_data.output_datasets.append(output_dataset)
             # if a clear frequency search was performed, add cfs data to message
         else:
             if "main_corrs" in data_outputs:
@@ -129,7 +128,7 @@ def fill_datawrite_message(processed_data, slice_details, data_outputs, cfs_scan
                 cross_corrs = data_outputs["cross_corrs"][sd["slice_num"]]
                 output_dataset.xcf_shm = add_array(cross_corrs)
 
-            processed_data.add_output_dataset(output_dataset)
+            processed_data.output_datasets.append(output_dataset)
 
 
 def sequence_worker(options, ringbuffer):
@@ -203,6 +202,7 @@ def sequence_worker(options, ringbuffer):
         msg = pickle.dumps(reply_packet, protocol=pickle.HIGHEST_PROTOCOL)
         so.recv_bytes(dspbegin_to_brian, options.brian_to_dspbegin_identity, log)
         so.send_bytes(dspbegin_to_brian, options.brian_to_dspbegin_identity, msg)
+        dspbegin_to_brian.close()
         log_dict["dsp_begin_msg_time"] = (time.perf_counter() - mark_timer) * 1e3
 
         if rx_params.cfs_scan_flag:
@@ -312,6 +312,8 @@ def sequence_worker(options, ringbuffer):
         msg = pickle.dumps(reply_packet, protocol=pickle.HIGHEST_PROTOCOL)
         so.recv_bytes(dspend_to_brian, options.brian_to_dspend_identity, log)
         so.send_bytes(dspend_to_brian, options.brian_to_dspend_identity, msg)
+        dspend_to_brian.close()
+
         log_dict["dsp_end_msg_time"] = (time.perf_counter() - mark_timer) * 1e3
 
         total_processing_time = (time.perf_counter() - start_timer) * 1e3
@@ -370,7 +372,7 @@ def sequence_worker(options, ringbuffer):
                 :type   array_name: str
                 """
 
-                shm = shared_memory.SharedMemory(create=True, size=data_array.nbytes)
+                shm = create_shm(data_array.nbytes)
                 data = np.ndarray(data_array.shape, dtype=np.complex64, buffer=shm.buf)
                 if cupy_available:
                     data[...] = xp.asnumpy(data_array)
@@ -399,7 +401,7 @@ def sequence_worker(options, ringbuffer):
                         intf_data = intf_processor.filter_outputs[i]
                         debug_data_in_shm(stage, intf_data, "intf")
 
-                    rx_params.processed_data.add_debug_data(stage)
+                    rx_params.processed_data.debug_data.append(stage)
 
             # Add antennas_iq data
             stage = DebugDataStage()
@@ -412,7 +414,7 @@ def sequence_worker(options, ringbuffer):
                 intf_shm = intf_processor.shared_mem["antennas_iq"]
                 stage.intf_shm = intf_shm.name
                 intf_shm.close()
-            rx_params.processed_data.add_debug_data(stage)
+            rx_params.processed_data.debug_data.append(stage)
             log_dict["add_antiq_to_stage_time"] = (
                 time.perf_counter() - start_timer
             ) * 1e3
@@ -426,7 +428,7 @@ def sequence_worker(options, ringbuffer):
                     * ringbuffer.shape[0]
                     * indices.shape[-1]
                 )
-                rawrf_shm = shared_memory.SharedMemory(create=True, size=rawrf_size)
+                rawrf_shm = create_shm(rawrf_size)
                 rawrf_array = np.ndarray(
                     (ringbuffer.shape[0], indices.shape[-1]),
                     dtype=np.complex64,
@@ -487,6 +489,7 @@ def sequence_worker(options, ringbuffer):
         so.send_pyobj(
             processed_socket, recipient_iden, rx_params.processed_data, log=log
         )
+        processed_socket.close()
 
         log_dict["total_serialize_send_time"] = (
             time.perf_counter() - start_timer
@@ -673,11 +676,10 @@ def main():
 
         # Set up the filtering/downsampling strategy
         taps_per_stage = []
-        dm_rates = []
         dm_scheme_taps = []
+        dm_rates = sqn_meta_message.decimation_scheme.dm_rates
         extra_samples = 0
-        for stage in sqn_meta_message.decimation_stages:
-            dm_rates.append(stage.dm_rate)
+        for stage in sqn_meta_message.decimation_scheme.stages:
             dm_scheme_taps.append(np.array(stage.filter_taps, dtype=np.complex64))
             taps_per_stage.append(len(stage.filter_taps))
         log.verbose(
