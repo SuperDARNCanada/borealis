@@ -11,6 +11,7 @@ See LICENSE for details.
 
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -267,6 +268,11 @@ double USRP::set_rx_rate(std::vector<size_t> rx_chs) {
 double USRP::get_rx_rate(uint32_t channel) {
   return usrp_->get_rx_rate(channel);
 }
+
+// On the bench, channels still failed with up to 0.1 ms of host margin. Treat
+// anything within 0.3 ms of the deadline as missed.
+static constexpr double TUNE_GUARD_MS = 0.3;
+
 /**
  * @brief      Sets the receive center frequency.
  *
@@ -285,9 +291,21 @@ double USRP::get_rx_rate(uint32_t channel) {
  * synchronize tuning of all boxes, timed commands are used so that everything
  * is done at once.
  */
+
 double USRP::set_rx_center_freq(double freq, std::vector<size_t> chs,
                                 uhd::time_spec_t tune_delay) {
   uhd::tune_request_t tune_request(freq);
+  // A manual tune creates the same result as UHD's AUTO request, without its
+  // slow external LO check (~16ms). The LFRX has no LO, so the RF stage stays
+  // at 0 Hz (POLICY_NONE) and the DDC does the entire shift. For the RX, UHD's
+  // AUTO sets dsp_freq = (rf_freq - freq)*(+1) = -freq. MANUAL writes dsp_freq
+  // to the DDC as given, with no sign applied, so pass -freq here. +freq would
+  // receive the mirror band. Only valid for hardware with no LO.
+  tune_request.rf_freq_policy = uhd::tune_request_t::POLICY_NONE;
+  tune_request.dsp_freq_policy = uhd::tune_request_t::POLICY_MANUAL;
+  tune_request.dsp_freq = -freq;
+
+  auto t0 = std::chrono::steady_clock::now();
 
   set_command_time(get_current_usrp_time() + tune_delay);
   for (auto &channel : chs) {
@@ -295,6 +313,49 @@ double USRP::set_rx_center_freq(double freq, std::vector<size_t> chs,
                        channel);  // TODO(keith): test tune request.
   }
   clear_command_time();
+
+  double loop_ms = std::chrono::duration<double, std::milli>(
+                       std::chrono::steady_clock::now() - t0)
+                       .count();
+  double deadline_ms = tune_delay.get_real_secs() * 1e3;
+  DEBUG_MSG("TUNE rx loop_ms=" << loop_ms << " deadline_ms=" << deadline_ms);
+
+  // The startup tune missing the deadline is harmless as it is before stream
+  // start; Stream start realigns every channel. Does not exit on first call if
+  // deadline not met.
+  static bool startup = true;
+  bool after_startup = !startup;
+  startup = false;
+
+  if (after_startup && loop_ms > deadline_ms - TUNE_GUARD_MS) {
+    // Late channels now hold a random phase offset. The DDC phase only resets
+    // when streaming starts. Exit so restart_borealis restarts the radar
+    // instead of recording bad data.
+    RUNTIME_MSG(COLOR_RED("TUNE FAILED")
+                << " rx retune loop " << loop_ms << " ms vs deadline "
+                << deadline_ms << " ms. RX phase no longer aligned, exiting.");
+    std::this_thread::sleep_for(std::chrono::seconds(1));
+    exit(1);
+  }
+
+  // Hourly histogram of retune times, to check the margin at a site
+  static auto last_report = t0;
+  static int bins[4] = {0};  // share of the deadline: <25, 25-50, 50-75, >=75 %
+  static double max_ms = 0.0;
+  if (after_startup) {
+    int i = static_cast<int>(4 * loop_ms / deadline_ms);
+    bins[i < 3 ? i : 3]++;
+    if (loop_ms > max_ms) max_ms = loop_ms;
+  }
+  if (t0 - last_report >= std::chrono::hours(1)) {
+    RUNTIME_MSG("TUNE rx past hour, % of deadline <25/<50/<75/75+: "
+                << bins[0] << "/" << bins[1] << "/" << bins[2] << "/" << bins[3]
+                << ", worst " << max_ms << " ms, deadline " << deadline_ms
+                << " ms");
+    last_report = t0;
+    for (int &b : bins) b = 0;
+    max_ms = 0.0;
+  }
 
   auto duration = std::chrono::duration<double>(tune_delay.get_real_secs());
   std::this_thread::sleep_for(duration);
