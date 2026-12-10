@@ -34,6 +34,10 @@ def router(options, realtime_off):
     context = zmq.Context().instance()
     router = context.socket(zmq.ROUTER)
     router.setsockopt(zmq.ROUTER_MANDATORY, 1)
+    # Socket reconnecting with an identity used by an old connection takes it over.
+    # At startup, the driver closes a socket and reopens it with the same identity; if Brian
+    # hasn't seen the old one disconnect yet, the new connection is ignored and the radar hangs.
+    router.setsockopt(zmq.ROUTER_HANDOVER, 1)
     router.bind(options.router_address)
 
     log.info("booting router")
