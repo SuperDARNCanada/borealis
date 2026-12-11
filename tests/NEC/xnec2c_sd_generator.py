@@ -1561,8 +1561,9 @@ if __name__ == '__main__':
                                                      "* Not implemented * ", action="store_true")
     parser.add_argument("-w", "--power", help="Power output/antenna? (Watts). * Not implemented *",
                         default=500.0, type=float)
-    parser.add_argument("-P", "--phase", help="Phase of antennas? (deg) * Currently Implementing *",
-                        default=[0] * 16, type=comma_list)
+    parser.add_argument("-P", "--phase", help="Comma-separated per-antenna phases (deg). Overrides the "
+                                              "phases calculated from --beam and the frequency.",
+                        default=None, type=comma_list)
     parser.add_argument("-p", "--parabolic_phase", help="Use a parabolic phase distribution  "
                                                         "* Not implemented *", action="store_true")
     parser.add_argument("-c", "--circular_phase", help="Use a circular phase distribution  "
@@ -1727,6 +1728,11 @@ if __name__ == '__main__':
     # if we want something other than boresight
     ## TODO: Check if is bugged from implimenting a list or range of frequencies
     reference_freq_mhz = freq_blocks[0][0]   # or create --phasing_frequency if you want it independent of the sweep
+
+    # Segment lengths must be sized by the HIGHEST simulated frequency (shortest wavelength).
+    # Wire() reads this module-level global when each wire is built, so set it before any
+    # geometry is created.
+    min_frequency = max(start + (steps - 1) * step for start, steps, step in freq_blocks) * 1e6
     if args.beam != BORESIGHT_BEAM:
         rel_phase = calculate_phase_from_beam(args.beam, reference_freq_mhz * 1e6, args.antenna_spacing)
     else:
@@ -1798,7 +1804,16 @@ if __name__ == '__main__':
                 antenna_magnitudes.append(0)
             else:
                 antenna_magnitudes.append(1)
-            antenna_phases = args.phase#.append(phase)
+            antenna_phases.append(phase)
+
+        # A user-supplied --phase list overrides the beam/frequency-derived phases
+        if args.phase is not None:
+            if len(args.phase) != args.antennas:
+                print(f"\n{RED}ERROR: --phase has {len(args.phase)} values but there are "
+                      f"{args.antennas} main antennas.{RESET}")
+                print()
+                sys.exit(1)
+            antenna_phases = list(args.phase)
 
         for i_ant in range(0, args.int_antennas):
             phase = rel_phase * i_ant
@@ -1877,11 +1892,12 @@ if __name__ == '__main__':
         # We're finished with the geometry, so now write out the cards that tell NEC various other
         # pieces of information like the conductivities of our wires, the type of ground,
         # type of coupling, excitations, transmission lines, and comments.
+        # NEC tags start at 1 (tag 0 would load every segment); wire_conductivity is 0-indexed
         for wire in range(0, wire_number):
             if args.log_periodic:
-                f.write(create_wire_conductivity(wire, conductivity=aluminum_conductivity))
+                f.write(create_wire_conductivity(wire + 1, conductivity=aluminum_conductivity))
             else:
-                f.write(create_wire_conductivity(wire, conductivity=wire_conductivity[wire]))
+                f.write(create_wire_conductivity(wire + 1, conductivity=wire_conductivity[wire]))
         for m_ant in main_antenna_objects:
             f.write(m_ant.repr_loads())
         if args.int_antennas > 0:
