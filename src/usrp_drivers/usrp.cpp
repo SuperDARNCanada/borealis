@@ -13,6 +13,7 @@ See LICENSE for details.
 #include <cmath>
 #include <cstdlib>
 #include <memory>
+#include <set>
 #include <sstream>
 #include <string>
 #include <thread>
@@ -305,14 +306,34 @@ double USRP::set_rx_center_freq(double freq, std::vector<size_t> chs,
   tune_request.dsp_freq_policy = uhd::tune_request_t::POLICY_MANUAL;
   tune_request.dsp_freq = -freq;
 
+  // Each N200 applies its timed writes one at a time, 2 clock cycles (20 ns)
+  // apart. So on an N200 with two RX channels, the channel that is written
+  // second runs 2 cycles longer at the old frequency, and its DDC phase then
+  // stays 2*pi*(freq - prev_freq)*20 ns behind the first channel until the
+  // stream restarts. In order to cancel that, the second channel first gets a
+  // write at 2*freq - prev_freq. Therefore spending one gap at the old
+  // frequency and one at the overshoot, so it ends up in phase with the first
+  // channel for any gap length. The first tune is skipped since it is before
+  // stream start.
+  static double prev_freq = 0.0;
+  uhd::tune_request_t overshoot = tune_request;
+  overshoot.dsp_freq = -(2.0 * freq - prev_freq);
+  std::set<size_t> boxes_written;  // box = channel / 2, as in DriverOptions
+                                   // (device*2 + {0,1})
+
   auto t0 = std::chrono::steady_clock::now();
 
   set_command_time(get_current_usrp_time() + tune_delay);
   for (auto &channel : chs) {
+    bool second_on_box = !boxes_written.insert(channel / 2).second;
+    if (second_on_box && prev_freq > 0.0) {
+      usrp_->set_rx_freq(overshoot, channel);
+    }
     usrp_->set_rx_freq(tune_request,
                        channel);  // TODO(keith): test tune request.
   }
   clear_command_time();
+  prev_freq = freq;
 
   double loop_ms = std::chrono::duration<double, std::milli>(
                        std::chrono::steady_clock::now() - t0)
