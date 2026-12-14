@@ -525,6 +525,29 @@ class Source(object):
         return self.excitation
 
 
+# Impedance (Ohms) used to terminate the feed of an antenna that is not transmitting
+# (antennas_down / transceivers_down, and the receive-only interferometer array).
+DOWN_ANTENNA_LOAD_OHMS = 50.0
+
+
+def create_feed(tag, segment, current_real, current_imag):
+    """
+    Create the feed point of an antenna. If the antenna is driven (non-zero current), the feed is
+    a Source. If not, the feed is terminated with a DOWN_ANTENNA_LOAD_OHMS load instead: a
+    0 V source would be a short circuit across the feed gap, turning the antenna into a
+    strongly-coupled parasitic element.
+
+    :param tag: Which tag/wire the feed is on
+    :param segment: Which segment of the tag/wire the feed is on
+    :param current_real: Real part of the excitation
+    :param current_imag: Imaginary part of the excitation
+    :return: (excitation, feed_load) tuple, exactly one of which is None
+    """
+    if current_real == 0 and current_imag == 0:
+        return None, Load(tag, segment, segment, DOWN_ANTENNA_LOAD_OHMS, 0)
+    return Source(tag, segment, current_real, current_imag), None
+
+
 class Wire(object):
     """
     Wire class used to describe NEC wire structures. Create wire structures, translate them,
@@ -969,7 +992,7 @@ class YAGI(object):
         # TODO: Implement translation, for global x,y,z coords.
         wire_num = self.drivens[0].get_wire_number()
         mid_segment = self.drivens[0].get_mid_segment()
-        self.excitation = Source(wire_num, mid_segment, current_real, current_imag)
+        self.excitation, self.feed_load = create_feed(wire_num, mid_segment, current_real, current_imag)
 
     def repr_directors(self):
         """
@@ -1010,12 +1033,16 @@ class YAGI(object):
         """
         :return: A NEC string representation of the loads for the YAGI
         """
-        return ""
+        if self.feed_load is None:
+            return ""
+        return "{}\r\n".format(self.feed_load)
 
     def repr_excitations(self):
         """
         :return: A NEC string representation of the excitations for the YAGI
         """
+        if self.excitation is None:
+            return ""
         return "{}\r\n".format(self.excitation)
 
     def repr_transmissionlines(self):
@@ -1118,7 +1145,7 @@ class TTFD(object):
 
         wire_num = self.middlewire.get_wire_number()
         mid_segment = self.middlewire.get_mid_segment()
-        self.excitation = Source(wire_num, mid_segment, current_real, current_imag)
+        self.excitation, self.feed_load = create_feed(wire_num, mid_segment, current_real, current_imag)
 
         # antenna to small support tower guy lines
         if guylines:
@@ -1151,12 +1178,17 @@ class TTFD(object):
         """
         :return: A NEC string representation of the loads for the TTFD array
         """
-        return "{}\r\n{}\r\n".format(self.topload, self.bottomload)
+        value = "{}\r\n{}\r\n".format(self.topload, self.bottomload)
+        if self.feed_load is not None:
+            value += "{}\r\n".format(self.feed_load)
+        return value
 
     def repr_excitations(self):
         """
         :return: A NEC string representation of the excitations for the TTFD array
         """
+        if self.excitation is None:
+            return ""
         return "{}\r\n".format(self.excitation)
 
     def repr_transmissionlines(self):
