@@ -1764,7 +1764,7 @@ if __name__ == '__main__':
     # Segment lengths must be sized by the HIGHEST simulated frequency (shortest wavelength).
     # Wire() reads this module-level global when each wire is built, so set it before any
     # geometry is created.
-    min_frequency = max(start + (steps - 1) * step for start, steps, step in freq_blocks) * 1e6
+    #min_frequency = # max(start + (steps - 1) * step for start, steps, step in freq_blocks) * 1e6
     if args.beam != BORESIGHT_BEAM:
         rel_phase = calculate_phase_from_beam(args.beam, reference_freq_mhz * 1e6, args.antenna_spacing)
     else:
