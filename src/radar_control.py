@@ -1156,8 +1156,15 @@ def main(exp_name, scheduling_mode, embargo, **kwargs):
                     ave_params.seqnum_start + ave_params.num_sequences - 1
                 )
                 dw_message = create_dw_message(ave_params)
-                dw_comms_socket.send_pyobj(dw_message)
-                # Send metadata to dw_comms_thread, so it can package into a message for data write
+                if dw_message.num_sequences > 0:
+                    # Send metadata to dw_comms_thread, so it can package into a message for data write
+                    dw_comms_socket.send_pyobj(dw_message)
+                else:
+                    # Its key would overwrite the previous period's metadata in data_write
+                    log.warning(
+                        "averaging period has no sequences, not written",
+                        slice_ids=aveperiod.slice_ids,
+                    )
 
                 # end of the averaging period loop - move onto the next averaging period.
                 # Increment the sequence number by the number of sequences that were in this
