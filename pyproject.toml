@@ -38,7 +38,7 @@ dev = [
 ]
 doc = [
     "breathe",
-    "docutils==0.21",
+    "docutils==0.23.1",
     "furo==2025.09.25",
     "latex",
     "myst_parser",
